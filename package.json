@@ -1,0 +1,16 @@
+{
+  "name": "video-speed-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension: browser-only video speed / merge / trim studio with seekable output.",
+  "license": "MIT",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/input.css -o app/styles.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i src/input.css -o app/styles.css --watch",
+    "test": "node tests/seekfix.test.js",
+    "zip": "node scripts/zip.js"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "影片速度與剪輯工作室",
+  "short_name": "Video Studio",
+  "version": "1.0.0",
+  "description": "在瀏覽器內完成影片倍速、多段合併與裁切，輸出可拖曳跳轉的 MP4 / WebM。所有處理都在本機，不上傳任何檔案。",
+  "action": {
+    "default_title": "開啟影片速度與剪輯工作室",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": { "service_worker": "background.js" },
+  "minimum_chrome_version": "102"
+}

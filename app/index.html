@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影片速度與剪輯工作室</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    input[type="range"] {
+      accent-color: #6366f1;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- 頂部標題與模式切換 -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-800/80">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-medium mb-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          純瀏覽器內嵌處理・免安裝本機服務
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          影片速度與剪輯工作室
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          支援單段影片倍速調整、多段影片合併（預設 1.0x）與單一影片多段裁切，內建尾段完整 flush 與時間軸索引修復。
+        </p>
+      </div>
+
+      <!-- 模式分頁按鈕 -->
+      <nav aria-label="工作模式切換" class="flex flex-wrap items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 self-start">
+        <button id="tabSpeed" type="button" data-click="switchMode" data-args='["speed"]' class="px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow">
+          單段加速
+        </button>
+        <button id="tabMerge" type="button" data-click="switchMode" data-args='["merge"]' class="px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">
+          多段合併
+        </button>
+        <button id="tabTrim" type="button" data-click="switchMode" data-args='["trim"]' class="px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800">
+          單一裁切
+        </button>
+      </nav>
+    </header>
+
+    <!-- 全域提示訊息列 -->
+    <div id="globalBanner" class="hidden mt-5 rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3">
+      <div id="globalBannerText" class="leading-relaxed"></div>
+      <button type="button" data-click="hideBanner" class="text-xs opacity-75 hover:opacity-100 shrink-0 px-2 py-1 rounded bg-white/5">
+        關閉
+      </button>
+    </div>
+
+    <!-- ==================== 模式 1：單段加速 ==================== -->
+    <section id="panelSpeed" class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 space-y-5">
+        <!-- 1. 上傳影片 -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-white">1. 選擇單段影片</h2>
+          <label for="speedFileInput" class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 p-5 text-center transition">
+            <div class="text-sm font-medium text-indigo-300">點擊選擇影片檔案</div>
+            <div class="text-xs text-slate-400 mt-1">支援 MP4、WebM、MOV 等常見瀏覽器可播放格式</div>
+            <input id="speedFileInput" type="file" accept="video/*" class="sr-only" />
+          </label>
+          <div id="speedSourceMeta" class="hidden rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-xs text-slate-300 space-y-1"></div>
+        </div>
+
+        <!-- 2. 倍率與匯出設定 -->
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">2. 調整加速倍率</h2>
+            <span id="speedValueLabel" class="text-lg font-bold text-indigo-400">2.00x</span>
+          </div>
+
+          <!-- 快捷倍率 -->
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-speed-preset="1.25" data-click="setSpeed" data-args='[1.25]' class="speed-preset-btn py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/70 text-slate-200 hover:bg-slate-700 transition">1.25x</button>
+            <button type="button" data-speed-preset="1.5" data-click="setSpeed" data-args='[1.5]' class="speed-preset-btn py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/70 text-slate-200 hover:bg-slate-700 transition">1.5x</button>
+            <button type="button" data-speed-preset="2.0" data-click="setSpeed" data-args='[2.0]' class="speed-preset-btn py-2 rounded-lg text-xs font-semibold border border-indigo-400 bg-indigo-600 text-white transition">2.0x</button>
+            <button type="button" data-speed-preset="3.0" data-click="setSpeed" data-args='[3.0]' class="speed-preset-btn py-2 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/70 text-slate-200 hover:bg-slate-700 transition">3.0x</button>
+          </div>
+
+          <!-- 微調滑桿 -->
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+              <span>倍率微調（0.50x ～ 4.00x）</span>
+              <span id="speedDurationEstimate">預估時長：--</span>
+            </div>
+            <input id="speedRangeInput" type="range" min="0.5" max="4" step="0.05" value="2" data-input="setSpeed" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- 影格率與副檔名設定 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="speedFpsSelect" class="block text-xs text-slate-400 mb-1">輸出影格率（FPS）</label>
+              <select id="speedFpsSelect" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100">
+                <option value="24" selected>24 FPS（省空間、流暢）</option>
+                <option value="30">30 FPS（標準）</option>
+                <option value="60">60 FPS（高流暢）</option>
+              </select>
+            </div>
+            <div>
+              <label for="speedExtSelect" class="block text-xs text-slate-400 mb-1">下載副檔名</label>
+              <select id="speedExtSelect" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100">
+                <option value="mp4" selected>.mp4</option>
+                <option value="webm">.webm</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="speedIncludeAudio" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-indigo-500" />
+            <span>保留原始音訊軌道（若來源無音訊會自動略過）</span>
+          </label>
+
+          <!-- 操作按鈕 -->
+          <div class="flex items-center gap-3 pt-1">
+            <button id="speedStartBtn" type="button" data-click="processSpeedUpVideo" disabled class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm transition shadow-lg">
+              開始倍速處理
+            </button>
+            <button id="speedCancelBtn" type="button" data-click="cancelSpeedProcessing" disabled class="py-2.5 px-3.5 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-sm font-medium transition">
+              取消
+            </button>
+          </div>
+
+          <!-- 進度條 -->
+          <div id="speedProgressBox" class="hidden space-y-1.5 pt-1">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span id="speedProgressText">準備中...</span>
+              <span id="speedProgressPct">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="speedProgressBar" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：來源與結果預覽 -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">原始影片預覽</h2>
+            <span id="speedOriginalDuration" class="text-xs text-slate-400">00:00</span>
+          </div>
+          <video id="speedSourceVideo" controls playsinline class="w-full max-h-[300px] rounded-xl bg-black object-contain border border-slate-800"></video>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-white">處理後結果預覽</h2>
+            <div class="flex items-center gap-2">
+              <span id="speedResultBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">尚未產生</span>
+              <button id="speedDownloadBtn" type="button" data-click="downloadSpeedResult" disabled class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-semibold transition">
+                下載影片
+              </button>
+            </div>
+          </div>
+          <video id="speedResultVideo" controls playsinline class="w-full max-h-[300px] rounded-xl bg-black object-contain border border-slate-800"></video>
+          <p id="speedSizeNote" class="text-xs text-slate-400 leading-relaxed">
+            提示：輸出檔已重建完整時間軸索引，可直接在上方播放器及本機播放器拖曳跳轉。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模式 2：多段合併 ==================== -->
+    <section id="panelMerge" class="hidden mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">1. 新增多段影片（每段預設 1.0x）</h2>
+            <button type="button" data-click="clearMergeClips" class="text-xs text-rose-300 hover:text-rose-200 px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">
+              清空清單
+            </button>
+          </div>
+
+          <label for="mergeFileInput" class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 p-5 text-center transition">
+            <div class="text-sm font-medium text-indigo-300">點擊選擇多段影片檔案</div>
+            <div class="text-xs text-slate-400 mt-1">可一次選取多個檔案，並可調整順序與各段倍速</div>
+            <input id="mergeFileInput" type="file" accept="video/*" multiple class="sr-only" />
+          </label>
+
+          <div id="mergeClipList" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 text-center text-xs text-slate-400">
+              尚未加入影片，請先選擇兩段以上的影片進行合併。
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-white">2. 合併輸出設定</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mergeFpsSelect" class="block text-xs text-slate-400 mb-1">輸出影格率</label>
+              <select id="mergeFpsSelect" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100">
+                <option value="24" selected>24 FPS（合併較快）</option>
+                <option value="30">30 FPS</option>
+              </select>
+            </div>
+            <div>
+              <label for="mergeExtSelect" class="block text-xs text-slate-400 mb-1">下載副檔名</label>
+              <select id="mergeExtSelect" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100">
+                <option value="mp4" selected>.mp4</option>
+                <option value="webm">.webm</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="mergeSummaryText" class="text-xs text-slate-400">
+            目前已選 0 段影片・預估總時長 00:00
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="mergeStartBtn" type="button" data-click="processMergeVideos" disabled class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm transition shadow-lg">
+              開始合併影片
+            </button>
+            <button id="mergeCancelBtn" type="button" data-click="cancelMergeProcessing" disabled class="py-2.5 px-3.5 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-sm font-medium transition">
+              取消
+            </button>
+          </div>
+
+          <div id="mergeProgressBox" class="hidden space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span id="mergeProgressText">準備合併...</span>
+              <span id="mergeProgressPct">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="mergeProgressBar" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-white">合併結果預覽</h2>
+            <button id="mergeDownloadBtn" type="button" data-click="downloadMergeResult" disabled class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-semibold transition">
+              下載合併影片
+            </button>
+          </div>
+          <video id="mergeResultVideo" controls playsinline class="w-full max-h-[420px] rounded-xl bg-black object-contain border border-slate-800"></video>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模式 3：單一裁切 ==================== -->
+    <section id="panelTrim" class="hidden mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-white">1. 選擇要裁切的影片</h2>
+          <label for="trimFileInput" class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 p-4 text-center transition">
+            <div class="text-sm font-medium text-indigo-300">點擊選擇來源影片</div>
+            <div class="text-xs text-slate-400 mt-1">可建立多個裁切區間並逐段匯出下載</div>
+            <input id="trimFileInput" type="file" accept="video/*" class="sr-only" />
+          </label>
+          <video id="trimSourceVideo" controls playsinline class="w-full max-h-[260px] rounded-xl bg-black object-contain border border-slate-800"></video>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">2. 新增裁切區間</h2>
+            <select id="trimExtSelect" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100">
+              <option value="mp4" selected>.mp4</option>
+              <option value="webm">.webm</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="trimStartInput" class="block text-xs text-slate-400 mb-1">開始秒數（秒）</label>
+              <input id="trimStartInput" type="number" min="0" step="0.1" value="0" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100" />
+            </div>
+            <div>
+              <label for="trimEndInput" class="block text-xs text-slate-400 mb-1">結束秒數（秒）</label>
+              <input id="trimEndInput" type="number" min="0.1" step="0.1" value="5" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-click="captureTrimCurrentTime" data-args='["start"]' class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              設為目前播放時間（起點）
+            </button>
+            <button type="button" data-click="captureTrimCurrentTime" data-args='["end"]' class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              設為目前播放時間（終點）
+            </button>
+            <button type="button" data-click="addTrimSegment" class="ml-auto px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">
+              + 新增區間
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 space-y-5">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 shadow-xl space-y-4">
+          <h2 class="text-base font-semibold text-white">3. 裁切片段清單與輸出</h2>
+          <div id="trimSegmentList" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 text-center text-xs text-slate-400">
+              尚未新增裁切區間。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="seekfix.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
